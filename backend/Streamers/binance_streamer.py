@@ -1,16 +1,16 @@
 import asyncio
 import json
 import logging
+import os
+from urllib.parse import urlparse
 import websockets
 import redis
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
-try:
-    r = redis.Redis(host='cache', port=6379, decode_responses=True)
-    r.ping()
-except redis.exceptions.ConnectionError:
-    r = redis.Redis(host='localhost', port=6379, decode_responses=True)
+_redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
+_parsed    = urlparse(_redis_url)
+r = redis.Redis(host=_parsed.hostname, port=_parsed.port or 6379, decode_responses=True)
 
 # --- ENGINE 1: PARALLEL BOOK TICKER PIPELINE ---
 async def track_book_ticker():

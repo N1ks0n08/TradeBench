@@ -1,10 +1,22 @@
 services:
+  nginx:
+    image: nginx:1.25-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - tradebench_default
+
   backend:
     build:
       context: .
       dockerfile: docker/backend/Dockerfile.prod
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/tradebench
       - SYNC_DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/tradebench
@@ -14,6 +26,8 @@ services:
         condition: service_healthy
       cache:
         condition: service_started
+    networks:
+      - tradebench_default
 
   streamer:
     build:
@@ -26,15 +40,19 @@ services:
       cache:
         condition: service_started
     restart: always
+    networks:
+      - tradebench_default
 
   frontend:
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile.prod
-    ports:
-      - "5173:80"
+    expose:
+      - "80"
     depends_on:
       - backend
+    networks:
+      - tradebench_default
 
   db:
     image: postgres:16
@@ -42,8 +60,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: tradebench
-    ports:
-      - "5432:5432"
+    expose:
+      - "5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -51,11 +69,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - tradebench_default
 
   cache:
     image: redis:7
-    ports:
-      - "6379:6379"
+    expose:
+      - "6379"
+    networks:
+      - tradebench_default
 
 volumes:
   postgres_data:
+
+networks:
+  tradebench_default:
+    name: tradebench_default

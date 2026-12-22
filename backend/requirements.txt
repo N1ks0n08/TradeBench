@@ -3,6 +3,7 @@ uvicorn
 sqlmodel
 alembic
 asyncpg
+aioredis
 fastapi-users[sqlalchemy]
 httpx
 pydantic
