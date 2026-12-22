@@ -26,7 +26,10 @@ export function useReconnectingWS(url, onMessage) {
     ws.onerror = () => setStatus('Error');
 
     ws.onclose = () => {
-      if (dead.current) return;
+      // Guard against StrictMode's unmount→remount cycle: by the time this
+      // fires, wsRef.current may already point to the *new* socket opened by
+      // the second mount.  If so, this stale close must not spawn a reconnect.
+      if (dead.current || wsRef.current !== ws) return;
       setStatus('Reconnecting');
       retryTimer.current = setTimeout(() => {
         retryDelay.current = Math.min(retryDelay.current * 2, RECONNECT_MAX);
